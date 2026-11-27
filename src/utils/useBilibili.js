@@ -1,5 +1,3 @@
-import { ref } from 'vue'
-
 export function useBilibili() {
   // 解析 B 站视频 BV 号
   const getBilibiliId = (url) => {
@@ -107,10 +105,8 @@ export function useBilibili() {
       params.append('t', '0.001') // 使用 0.001 确保从头开始播放
     }
     
-    // 添加高质量参数
     params.append('high_quality', '1')
     
-    // 极简模式参数
     if (isMinimal) {
       params.append('hideCoverInfo', '1')
       params.append('autoplay', '1') // 极简模式强制自动播放
@@ -124,19 +120,6 @@ export function useBilibili() {
 
   // 判断是否为 B 站链接
   const isBilibili = (url) => /bilibili\.com/.test((url || '').trim())
-
-  // 提取 B 站分集参数
-  const getBilibiliEpisodeInfo = (url) => {
-    try {
-      const urlMatch = url.match(/(https?:\/\/[^\s]+)/);
-      const actualUrl = urlMatch ? urlMatch[1] : url;
-      const u = new URL((actualUrl || '').trim())
-      const p = u.searchParams.get('p')
-      return { p: p ? parseInt(p) : null }
-    } catch (e) {
-      return { p: null }
-    }
-  }
 
   // 构建下一集的 B 站 URL
   const getNextBilibiliUrl = (url) => {
@@ -159,7 +142,6 @@ export function useBilibili() {
     stripBilibiliTimestamp,
     buildBilibiliEmbed,
     isBilibili,
-    getBilibiliEpisodeInfo,
     getNextBilibiliUrl
   }
 }

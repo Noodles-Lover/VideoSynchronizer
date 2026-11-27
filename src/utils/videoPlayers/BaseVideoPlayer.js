@@ -7,17 +7,15 @@ export class VideoPlayer {
     this.type = 'none'; // 'youtube', 'bilibili', 'local', 'direct', 'none'
   }
 
-  // 修改：提供默認實現，避免拋出錯誤導致 eventBus 中斷
+  // 兜底实现避免缺失方法的播放器中断事件总线
   load(source) {
     console.log('Base player load called with:', source);
   }
 
-  // 修改：提供默认实现
   play(videoElement) {
     console.log('Base player play called');
   }
 
-  // 新增：跳转并播放逻辑
   seekAndPlay(videoElement, offsetSeconds) {
     console.log('Base player seekAndPlay called with offset:', offsetSeconds);
   }

@@ -61,9 +61,7 @@
 
 <script setup>
 import { ref, watch, computed } from 'vue'
-import { store } from '@/utils/store'
-import { LocalVideo } from '@/utils/VideoPlayer'
-import { useYouTube } from '@/utils/useYouTube'
+import { store, setPlayerSource, setPlayerFile } from '@/utils/store'
 
 const props = defineProps({
   trigger: {
@@ -80,8 +78,6 @@ const visible = ref(false)
 const showInputModal = ref(false)
 let timer = null
 
-const { isYouTube, buildYouTubeEmbed } = useYouTube()
-
 const targetPlayer = computed(() => props.paneId === 'viewer' ? store.viewer : store.anime)
 
 const currentOpacity = computed({
@@ -96,28 +92,13 @@ const currentOpacity = computed({
 })
 
 const handleUrlInput = () => {
-  const player = targetPlayer.value
-  if (player.type === 'local') return
-  
-  if (isYouTube(player.rawUrl)) {
-    player.type = 'youtube'
-    player.embedUrl = buildYouTubeEmbed(player.rawUrl, player.startTime)
-  } else if (player.rawUrl) {
-    player.type = 'direct'
-    player.embedUrl = player.rawUrl
-  }
+  setPlayerSource(props.paneId, targetPlayer.value.rawUrl)
 }
 
 const handleFileUpload = (event) => {
   const file = event.target.files[0]
   if (!file) return
-  const player = new LocalVideo()
-  player.load(file)
-  if (props.paneId === 'viewer') {
-    store.viewer = player
-  } else {
-    store.anime = player
-  }
+  setPlayerFile(props.paneId, file)
 }
 
 const togglePin = () => {

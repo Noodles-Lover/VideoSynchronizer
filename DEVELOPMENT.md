@@ -37,8 +37,10 @@ VideoSynchronizer/
 ### 核心文件说明
 
 - **src/utils/VideoPlayer.js**
-  - 视频播放器的工厂函数和统一导出。
+  - 视频播放器的工厂函数、统一导出与来源更新逻辑。
   - `createPlayer`: 工厂函数，根据输入自动识别类型（YouTube、Bilibili、直链、本地）并创建对应实例。
+  - `updatePlayerSource`: 依据新来源更新播放器；同类型复用实例并保留开始时间，类型变化时重建。
+  - `getNextEpisodeUrl`: 递增 B站分集 `p`；YouTube 分支只改 `index` 参数，嵌入播放器的视频 ID 不变，不产生切换效果。
   - 导出所有播放器类：`VideoPlayer`, `YouTubeVideo`, `BilibiliVideo`, `LocalVideo`, `DirectLinkVideo`。
 
 - **src/utils/videoPlayers/BaseVideoPlayer.js**
@@ -61,7 +63,9 @@ VideoSynchronizer/
 - **src/utils/store.js**
   - 使用 Vue 3 `reactive` 管理全局状态。
   - 存储 `viewer` (视听方) 和 `anime` (动漫方) 的 `VideoPlayer` 实例。
-  - 存储 UI 配置：`forcedTop` (强制置顶), `fullScreen` (全屏状态), `settingsPosition` (面板位置), `settingsOpacity` (面板透明度), `viewerOpacity/animeOpacity` (视频窗独立透明度), `bilibiliMinimalMode` (B站极简模式开关)。
+  - 存储 UI 配置：`forcedTop` (强制置顶), `fullScreen` (全屏状态), `settingsPosition` (面板位置), `settingsOpacity` (                                                                  ), `viewerOpacity/animeOpacity` (视频窗独立透明度), `bilibiliMinimalMode` / `youTubeMinimalMode` (极简模式开关), 前进时间。
+  - `setPlayerSource` / `setPlayerFile` 是所有 UI 入口写入视频来源的统一通道。
+  - watch 负责全屏置顶联动，以及播放器实例替换后重新应用极简模式。
 
 - **src/components/SettingsPanel.vue**
   - 全局设置面板，负责视频 URL 输入、本地文件上传、同步播放控制等。
@@ -81,17 +85,19 @@ VideoSynchronizer/
 - **src/utils/eventBus.js**
   - 基于 Vue `reactive` 的简易事件总线，用于跨组件触发「同时播放」。
 
-- **src/utils/useYouTube.js**: YouTube URL 解析与嵌入链接构建工具。
+- **src/utils/useYouTube.js**: YouTube URL 解析、时间戳处理、嵌入链接构建，以及播放列表地址处理。
 
-- **src/utils/useBilibili.js**: B站 URL 解析与嵌入链接构建工具，支持完整分享文本解析和极简模式。
+- **src/utils/useBilibili.js**: B站 URL 解析、时间戳处理、嵌入链接构建，支持完整分享文本、分集参数和极简模式，以及下一集地址生成。
 
 - **src/utils/useWindowManagement.js**: 封装多窗口的拖拽、缩放、置顶等布局逻辑。
 
 ### 数据流向
 
-1. **视频加载**: `SettingsPanel` 或 `SideToolbar` -> `player.load()` -> 更新 `store` 实例。
-2. **同步播放**: `SettingsPanel` -> `eventBus.emit('sync-forward', offset)` -> `VideoPane` 接收并调用 `player.seekAndPlay()`。
-3. **窗口交互**: `App.vue` 全局监听鼠标 -> `useWindowManagement` 更新 `windows` 坐标 -> `VideoPane` 响应渲染。
+1. **视频加载**：`SettingsPanel` 或 `SideToolbar` → `store.setPlayerSource` / `setPlayerFile` → `updatePlayerSource` 识别类型并更新实例 → `store` 变更驱动 `VideoPane` 渲染。两个入口共用同一条路径，不存在各自维护的实例状态。
+2. **同步播放**：`SettingsPanel` → `eventBus.emit('sync-forward', offset)` → `VideoPane` 接收并调用 `player.seekAndPlay()`。
+3. **窗口交互**：`App.vue` 监听鼠标/触摸事件 → `useWindowManagement` 更新 `windows` 坐标与层级 → `VideoPane` 响应渲染。仅顶部 `drag-handle` 区域触发拖拽，右下角区域触发缩放。
+4. **配置分享**：导出链接把两个视频地址、开始时间和前进设置编码为 URL 参数（`v_url`、`v_t`、`a_url`、`a_t`、`f_m`、`f_s`）；启动时 `App.vue` 解析参数并用 `createPlayer` 恢复。本地文件不参与导出。
+5. **下一集**：`getNextEpisodeUrl` 递增分集号并重建播放器实例，目前仅 B站分集有效。
 
 ### 路径别名
 

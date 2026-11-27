@@ -19,7 +19,6 @@ export class YouTubeVideo extends VideoPlayer {
     const timestamp = getYouTubeTimestamp(url);
     const cleanUrl = stripYouTubeTimestamp(url);
     
-    // URL 发生变化时更新
     if (this.rawUrl !== cleanUrl) {
       this.rawUrl = cleanUrl;
       this.startTime = timestamp;
@@ -64,11 +63,5 @@ export class YouTubeVideo extends VideoPlayer {
     } catch (e) {
       console.error('Invalid YouTube URL in seekAndPlay:', this.embedUrl);
     }
-  }
-
-  nextVideo() {
-    // 使用 YouTube API 的 nextVideo() 方法切换到下一集
-    // 这需要通过 iframe API 调用，这里返回一个标志表示需要切换
-    this.updateEmbedUrl();
   }
 }

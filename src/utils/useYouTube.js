@@ -1,5 +1,3 @@
-import { ref } from 'vue'
-
 export function useYouTube() {
   // 解析 YouTube 视频 ID（支持 watch?v=、youtu.be、/shorts/、/embed/）
   const getYouTubeId = (url) => {
@@ -57,7 +55,6 @@ export function useYouTube() {
     }
   }
 
-  // 新增：构建 YouTube embed URL（恢复第一版显示逻辑）
   /**
    * 构建 YouTube 嵌入 URL
    */
@@ -75,19 +72,6 @@ export function useYouTube() {
 
   // 简易判断是否为 YouTube（域名匹配）
   const isYouTube = (url) => /youtube\.com|youtu\.be/.test((url || '').trim())
-
-  // 提取 YouTube 列表 ID 和索引
-  const getYouTubePlaylistInfo = (url) => {
-    try {
-      const u = new URL(url.includes('://') ? url : `https://${url}`)
-      const list = u.searchParams.get('list')
-      const index = u.searchParams.get('index')
-      const start = u.searchParams.get('start')
-      return { list, index: index ? parseInt(index) : null, start }
-    } catch (e) {
-      return { list: null, index: null, start: null }
-    }
-  }
 
   // 构建带下一集索引的 YouTube URL
   const getNextYouTubeUrl = (url) => {
@@ -113,7 +97,6 @@ export function useYouTube() {
     stripYouTubeTimestamp,
     buildYouTubeEmbed,
     isYouTube,
-    getYouTubePlaylistInfo,
     getNextYouTubeUrl
   }
 }

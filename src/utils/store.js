@@ -1,11 +1,11 @@
 import { reactive, watch } from 'vue'
-import { createPlayer } from '@/utils/VideoPlayer'
+import { createPlayer, updatePlayerSource, LocalVideo } from '@/utils/VideoPlayer'
 
 export const store = reactive({
   viewer: createPlayer(''),
   anime: createPlayer(''),
-  viewerColor: '#3498db', // 蓝色
-  animeColor: '#e74c3c',  // 红色
+  viewerColor: '#3498db',
+  animeColor: '#e74c3c',
   forcedTop: 'none',
   fullScreen: 'none',
   settingsPosition: 'right', // 'left' or 'right'
@@ -14,9 +14,21 @@ export const store = reactive({
   animeOpacity: 1,
   forwardMinutes: 0,
   forwardSeconds: 0,
-  bilibiliMinimalMode: false, // B站极简模式开关
-  youTubeMinimalMode: false // YouTube极简模式开关
+  bilibiliMinimalMode: false,
+  youTubeMinimalMode: false
 })
+
+export function setPlayerSource(paneId, source) {
+  if (paneId !== 'viewer' && paneId !== 'anime') return
+  store[paneId] = updatePlayerSource(store[paneId], source)
+}
+
+export function setPlayerFile(paneId, file) {
+  if (paneId !== 'viewer' && paneId !== 'anime') return
+  const player = new LocalVideo()
+  player.load(file)
+  store[paneId] = player
+}
 
 watch(() => store.fullScreen, (newVal) => {
   if (newVal === 'viewer') {
@@ -28,59 +40,30 @@ watch(() => store.fullScreen, (newVal) => {
   }
 })
 
-// 监听 B 站极简模式变化
-watch(() => store.bilibiliMinimalMode, (newVal) => {
-  if (store.viewer.type === 'bilibili') {
-    store.viewer.setMinimalMode(newVal)
+function applyMinimalMode(player, type) {
+  if (!player || !player.setMinimalMode) return
+  if (type === 'bilibili') {
+    player.setMinimalMode(store.bilibiliMinimalMode)
+  } else if (type === 'youtube') {
+    player.setMinimalMode(store.youTubeMinimalMode)
   }
-  if (store.anime.type === 'bilibili') {
-    store.anime.setMinimalMode(newVal)
-  }
+}
+
+watch(() => store.bilibiliMinimalMode, () => {
+  applyMinimalMode(store.viewer, 'bilibili')
+  applyMinimalMode(store.anime, 'bilibili')
 })
 
-// 监听 YouTube 极简模式变化
-watch(() => store.youTubeMinimalMode, (newVal) => {
-  if (store.viewer.type === 'youtube') {
-    store.viewer.setMinimalMode(newVal)
-  }
-  if (store.anime.type === 'youtube') {
-    store.anime.setMinimalMode(newVal)
-  }
+watch(() => store.youTubeMinimalMode, () => {
+  applyMinimalMode(store.viewer, 'youtube')
+  applyMinimalMode(store.anime, 'youtube')
 })
 
-// 监听播放器类型变化，如果是 B 站则应用当前极简模式设置
-watch(() => store.viewer.type, (newType, oldType) => {
-  if (newType === 'bilibili') {
-    // 延迟应用极简模式，确保播放器已完全初始化
-    setTimeout(() => {
-      if (store.viewer.setMinimalMode) {
-        store.viewer.setMinimalMode(store.bilibiliMinimalMode)
-      }
-    }, 0)
-  } else if (newType === 'youtube') {
-    // 延迟应用极简模式，确保播放器已完全初始化
-    setTimeout(() => {
-      if (store.viewer.setMinimalMode) {
-        store.viewer.setMinimalMode(store.youTubeMinimalMode)
-      }
-    }, 0)
-  }
+// 播放器实例替换后，等响应式更新完成再应用极简模式
+watch(() => store.viewer.type, (newType) => {
+  setTimeout(() => applyMinimalMode(store.viewer, newType), 0)
 })
 
-watch(() => store.anime.type, (newType, oldType) => {
-  if (newType === 'bilibili') {
-    // 延迟应用极简模式，确保播放器已完全初始化
-    setTimeout(() => {
-      if (store.anime.setMinimalMode) {
-        store.anime.setMinimalMode(store.bilibiliMinimalMode)
-      }
-    }, 0)
-  } else if (newType === 'youtube') {
-    // 延迟应用极简模式，确保播放器已完全初始化
-    setTimeout(() => {
-      if (store.anime.setMinimalMode) {
-        store.anime.setMinimalMode(store.youTubeMinimalMode)
-      }
-    }, 0)
-  }
+watch(() => store.anime.type, (newType) => {
+  setTimeout(() => applyMinimalMode(store.anime, newType), 0)
 })

@@ -4,7 +4,7 @@ const bus = reactive(new Map());
 export const eventBus = {
   emit(event, ...args) {
     if (bus.has(event)) {
-      // 修改：使用 try-catch 包裹回調，防止單個回調報錯導致後續回調不執行
+      // 单个回调异常不应阻断后续回调
       bus.get(event).forEach(callback => {
         try {
           callback(...args);

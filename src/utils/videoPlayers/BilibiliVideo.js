@@ -16,20 +16,23 @@ export class BilibiliVideo extends VideoPlayer {
   }
 
   load(url, preserveStartTime = false) {
-    const timestamp = preserveStartTime ? this.startTime : getBilibiliTimestamp(url);
+    const urlTimestamp = getBilibiliTimestamp(url);
     const cleanUrl = stripBilibiliTimestamp(url);
-    
-    // URL 发生变化时更新
-    if (this.rawUrl !== cleanUrl) {
+    const urlChanged = this.rawUrl !== cleanUrl;
+
+    if (urlChanged) {
       this.rawUrl = cleanUrl;
-      this.startTime = timestamp;
-      this.updateEmbedUrl();
-    } else if (this.startTime !== timestamp && !preserveStartTime) {
-      // URL 相同但时间戳不同，只更新 startTime
-      this.startTime = timestamp;
+    }
+    // URL 自带时间戳时以它为准，否则保留手动填写的开始时间
+    if (urlTimestamp > 0) {
+      this.startTime = urlTimestamp;
+    } else if (!preserveStartTime && this.startTime !== 0) {
+      this.startTime = 0;
+    }
+    if (urlChanged || urlTimestamp > 0) {
       this.updateEmbedUrl();
     }
-    
+
     this.displayText = this.rawUrl;
   }
 

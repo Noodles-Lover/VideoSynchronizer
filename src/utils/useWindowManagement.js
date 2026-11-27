@@ -25,7 +25,6 @@ export function useWindowManagement() {
     if (win) win.z = maxZ + 1
   }
 
-  // 监听 store.forcedTop 变化并应用层级
   watch(() => store.forcedTop, (val) => {
     if (val === 'viewer') {
       const v = windows.value.find(w => w.id === 'viewer')
@@ -54,7 +53,7 @@ export function useWindowManagement() {
   })
 
   const onPaneMouseDown = (win, e) => {
-    // 整个窗格可拖动（恢复第一版易用拖动），无需按键/模式
+    // 仅顶部拖拽区触发，避免遮挡播放器自身的交互区域
     if (e.type === 'mousedown' && e.button !== 0) return
     if (store.fullScreen === win.id) return
     
